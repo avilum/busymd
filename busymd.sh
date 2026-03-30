@@ -46,6 +46,13 @@ fi
 in_code=0
 code_num=0
 
+#check if the system is wsl, set the variable accordingly
+if [[ -f /proc/version ]] && grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null; then
+    IS_WSL=1
+else
+    IS_WSL=0
+fi
+
 WIDTH=${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}
 
 repeat_char() {
@@ -191,6 +198,10 @@ render() {
     [[ -f "$input" ]] || input="/dev/stdin"
     
     while IFS= read -r line; do
+        
+        #if the system is wsl, swallow return carriage to prevent "^M" suffix
+        ((IS_WSL)) && line="${line//$'\r'/}"
+        
         # Code blocks: ```lang (with optional leading whitespace)
         if [[ $line =~ ^[[:space:]]*\`\`\`(.*)$ ]]; then
             if ((in_code == 0)); then
